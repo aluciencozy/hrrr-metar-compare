@@ -11,9 +11,15 @@ import type { SearchValues } from "@/types/weather";
 
 type SearchFormProps = {
   defaultValues: SearchValues;
+  isLoading?: boolean;
+  onSubmit: (values: SearchValues) => void;
 };
 
-export function SearchForm({ defaultValues }: SearchFormProps) {
+export function SearchForm({
+  defaultValues,
+  isLoading = false,
+  onSubmit,
+}: SearchFormProps) {
   const [values, setValues] = useState(defaultValues);
 
   return (
@@ -22,7 +28,13 @@ export function SearchForm({ defaultValues }: SearchFormProps) {
         <CardTitle>Compare forecast against METAR observations</CardTitle>
       </CardHeader>
       <CardContent>
-        <form className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end">
+        <form
+          className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit(values);
+          }}
+        >
           <div className="grid gap-2">
             <Label htmlFor="stationId">ICAO station</Label>
             <Input
@@ -82,16 +94,20 @@ export function SearchForm({ defaultValues }: SearchFormProps) {
             />
           </div>
           <div className="flex gap-2">
-            <Button type="button">
+            <Button type="submit" disabled={isLoading}>
               <Search />
-              Compare
+              {isLoading ? "Loading" : "Compare"}
             </Button>
             <Button
               type="button"
               variant="outline"
               size="icon"
               aria-label="Reset example values"
-              onClick={() => setValues(defaultValues)}
+              onClick={() => {
+                setValues(defaultValues);
+                onSubmit(defaultValues);
+              }}
+              disabled={isLoading}
             >
               <RotateCcw />
             </Button>

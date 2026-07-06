@@ -1,4 +1,7 @@
+"use client";
+
 import { AlertCircle } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { ComparisonTable } from "@/components/ComparisonTable";
 import { ErrorSummaryCards } from "@/components/ErrorSummaryCards";
@@ -10,6 +13,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { compareForecastToMetars, summarizeErrors } from "@/lib/compare";
+import { fetchOpenMeteoForecast } from "@/lib/openMeteo";
+import { searchSchema } from "@/lib/schemas";
 import type { ForecastRow, MetarRow, SearchValues } from "@/types/weather";
 
 const defaultSearchValues: SearchValues = {
@@ -19,12 +24,50 @@ const defaultSearchValues: SearchValues = {
   date: new Date().toISOString().slice(0, 10),
 };
 
-const forecastRows: ForecastRow[] = [];
 const metarRows: MetarRow[] = [];
 
 export default function Home() {
-  const comparisonRows = compareForecastToMetars(forecastRows, metarRows);
-  const errorSummary = summarizeErrors(comparisonRows);
+  const [forecastRows, setForecastRows] = useState<ForecastRow[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [isLoading, setIsLoading] = useState(false);
+  const comparisonRows = useMemo(
+    () => compareForecastToMetars(forecastRows, metarRows),
+    [forecastRows]
+  );
+  const errorSummary = useMemo(
+    () => summarizeErrors(comparisonRows),
+    [comparisonRows]
+  );
+
+  async function handleSearch(values: SearchValues) {
+    const parsed = searchSchema.safeParse(values);
+
+    if (!parsed.success) {
+      setErrorMessage(parsed.error.issues[0]?.message ?? "Invalid search.");
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage(undefined);
+
+    try {
+      const rows = await fetchOpenMeteoForecast(parsed.data);
+      setForecastRows(rows);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to fetch Open-Meteo forecast data.";
+      setErrorMessage(message);
+      setForecastRows([]);
+
+      if (process.env.NODE_ENV === "development") {
+        console.error(error);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-muted/30">
@@ -45,15 +88,30 @@ export default function Home() {
           </div>
         </header>
 
-        <SearchForm defaultValues={defaultSearchValues} />
+        <SearchForm
+          defaultValues={defaultSearchValues}
+          isLoading={isLoading}
+          onSubmit={handleSearch}
+        />
 
-        <Alert>
+        <Alert variant={errorMessage ? "destructive" : "default"}>
           <AlertCircle />
-          <AlertTitle>Ready for data integration</AlertTitle>
+          <AlertTitle>
+            {errorMessage
+              ? "Forecast request failed"
+              : isLoading
+                ? "Fetching forecast data"
+                : forecastRows.length > 0
+                  ? "Open-Meteo forecast loaded"
+                  : "Ready for forecast data"}
+          </AlertTitle>
           <AlertDescription>
-            This shell uses the KMCO example values and empty result states.
-            Live Open-Meteo and METAR fetching will be wired in the next
-            implementation slice.
+            {errorMessage ??
+              (isLoading
+                ? "Requesting hourly forecast values from Open-Meteo."
+                : forecastRows.length > 0
+                  ? "METAR fetching and comparison rows will be wired in a later implementation slice."
+                  : "Submit the KMCO example values to load live Open-Meteo hourly forecast rows.")}
           </AlertDescription>
         </Alert>
 
