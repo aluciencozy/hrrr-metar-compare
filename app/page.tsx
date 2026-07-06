@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { compareForecastToMetars, summarizeErrors } from "@/lib/compare";
+import { fetchAviationWeatherMetars } from "@/lib/aviationWeather";
 import { fetchOpenMeteoForecast } from "@/lib/openMeteo";
 import { searchSchema } from "@/lib/schemas";
 import type { ForecastRow, MetarRow, SearchValues } from "@/types/weather";
@@ -24,15 +25,14 @@ const defaultSearchValues: SearchValues = {
   date: new Date().toISOString().slice(0, 10),
 };
 
-const metarRows: MetarRow[] = [];
-
 export default function Home() {
   const [forecastRows, setForecastRows] = useState<ForecastRow[]>([]);
+  const [metarRows, setMetarRows] = useState<MetarRow[]>([]);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
   const comparisonRows = useMemo(
     () => compareForecastToMetars(forecastRows, metarRows),
-    [forecastRows]
+    [forecastRows, metarRows]
   );
   const errorSummary = useMemo(
     () => summarizeErrors(comparisonRows),
@@ -51,15 +51,20 @@ export default function Home() {
     setErrorMessage(undefined);
 
     try {
-      const rows = await fetchOpenMeteoForecast(parsed.data);
-      setForecastRows(rows);
+      const [forecasts, metars] = await Promise.all([
+        fetchOpenMeteoForecast(parsed.data),
+        fetchAviationWeatherMetars(parsed.data),
+      ]);
+      setForecastRows(forecasts);
+      setMetarRows(metars);
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : "Unable to fetch Open-Meteo forecast data.";
+          : "Unable to fetch weather comparison data.";
       setErrorMessage(message);
       setForecastRows([]);
+      setMetarRows([]);
 
       if (process.env.NODE_ENV === "development") {
         console.error(error);
@@ -98,20 +103,20 @@ export default function Home() {
           <AlertCircle />
           <AlertTitle>
             {errorMessage
-              ? "Forecast request failed"
+              ? "Weather request failed"
               : isLoading
-                ? "Fetching forecast data"
-                : forecastRows.length > 0
-                  ? "Open-Meteo forecast loaded"
-                  : "Ready for forecast data"}
+                ? "Fetching weather data"
+                : forecastRows.length > 0 || metarRows.length > 0
+                  ? "Weather data loaded"
+                  : "Ready for weather data"}
           </AlertTitle>
           <AlertDescription>
             {errorMessage ??
               (isLoading
-                ? "Requesting hourly forecast values from Open-Meteo."
-                : forecastRows.length > 0
-                  ? "METAR fetching and comparison rows will be wired in a later implementation slice."
-                  : "Submit the KMCO example values to load live Open-Meteo hourly forecast rows.")}
+                ? "Requesting Open-Meteo forecast rows and AviationWeather METAR observations."
+                : forecastRows.length > 0 || metarRows.length > 0
+                  ? `${forecastRows.length} forecast rows and ${metarRows.length} METAR observations loaded.`
+                  : "Submit the KMCO example values to load live forecast and METAR rows.")}
           </AlertDescription>
         </Alert>
 

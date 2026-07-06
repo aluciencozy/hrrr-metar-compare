@@ -1,4 +1,5 @@
 import type { ForecastRow, MetarRow } from "@/types/weather";
+import { roundTo } from "@/lib/units";
 
 type OpenMeteoHourly = {
   time?: unknown[];
@@ -14,8 +15,26 @@ type OpenMeteoResponse = {
   hourly?: OpenMeteoHourly;
 };
 
+type AviationWeatherMetar = {
+  icaoId?: unknown;
+  obsTime?: unknown;
+  reportTime?: unknown;
+  temp?: unknown;
+  dewp?: unknown;
+  wdir?: unknown;
+  wspd?: unknown;
+  wgst?: unknown;
+  altim?: unknown;
+  visib?: unknown;
+  rawOb?: unknown;
+};
+
 function numberOrUndefined(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function stringOrUndefined(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
 function utcIsoFromOpenMeteoTime(value: unknown) {
@@ -55,6 +74,76 @@ export function normalizeOpenMeteoForecast(payload: unknown): ForecastRow[] {
       },
     ];
   });
+}
+
+function utcIsoFromAviationWeatherTime(row: AviationWeatherMetar) {
+  if (typeof row.obsTime === "number" && Number.isFinite(row.obsTime)) {
+    return new Date(row.obsTime * 1000).toISOString();
+  }
+
+  if (typeof row.reportTime === "string" && row.reportTime.trim().length > 0) {
+    return new Date(row.reportTime).toISOString();
+  }
+
+  return undefined;
+}
+
+function visibilitySmOrUndefined(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const parsed = Number.parseFloat(value.replace("+", ""));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function normalizeAviationWeatherMetars(
+  payload: unknown,
+  selectedDate?: string
+): MetarRow[] {
+  const rows = Array.isArray(payload) ? (payload as AviationWeatherMetar[]) : [];
+
+  return rows
+    .flatMap<MetarRow>((row) => {
+      const stationId = stringOrUndefined(row.icaoId);
+      const observationTimeUtc = utcIsoFromAviationWeatherTime(row);
+
+      if (!stationId || !observationTimeUtc) {
+        return [];
+      }
+
+      return [
+        {
+          source: "aviationweather",
+          stationId,
+          observationTimeUtc,
+          rawText: stringOrUndefined(row.rawOb),
+          temperatureC: numberOrUndefined(row.temp),
+          dewPointC: numberOrUndefined(row.dewp),
+          windSpeedKt: numberOrUndefined(row.wspd),
+          windGustKt: numberOrUndefined(row.wgst),
+          windDirectionDeg: numberOrUndefined(row.wdir),
+          pressureHpa: numberOrUndefined(row.altim),
+          visibilitySm: visibilitySmOrUndefined(row.visib),
+          raw: row,
+        },
+      ];
+    })
+    .filter((row) =>
+      selectedDate ? row.observationTimeUtc.slice(0, 10) === selectedDate : true
+    )
+    .sort((left, right) =>
+      left.observationTimeUtc.localeCompare(right.observationTimeUtc)
+    )
+    .map((row) => ({
+      ...row,
+      pressureHpa:
+        row.pressureHpa === undefined ? undefined : roundTo(row.pressureHpa),
+    }));
 }
 
 export function normalizeForecastRows(rows: ForecastRow[]) {
