@@ -1,13 +1,22 @@
 import { z } from "zod";
 
+const requiredNumber = (min: number, max: number) =>
+  z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim().length === 0
+        ? undefined
+        : value,
+    z.coerce.number().min(min).max(max)
+  );
+
 export const searchSchema = z.object({
   stationId: z
     .string()
     .trim()
     .regex(/^[A-Z]{4}$/i, "Use a four-letter ICAO station code.")
     .transform((value) => value.toUpperCase()),
-  latitude: z.coerce.number().min(-90).max(90),
-  longitude: z.coerce.number().min(-180).max(180),
+  latitude: requiredNumber(-90, 90),
+  longitude: requiredNumber(-180, 180),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD."),
 });
 

@@ -59,7 +59,7 @@ export function SearchForm({
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
-                  latitude: Number(event.target.value),
+                  latitude: event.target.value,
                 }))
               }
             />
@@ -74,7 +74,7 @@ export function SearchForm({
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
-                  longitude: Number(event.target.value),
+                  longitude: event.target.value,
                 }))
               }
             />

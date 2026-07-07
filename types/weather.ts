@@ -57,7 +57,7 @@ export type ErrorSummary = Partial<Record<keyof ComparisonErrors, ErrorMetric>>;
 
 export type SearchValues = {
   stationId: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | string;
+  longitude: number | string;
   date: string;
 };

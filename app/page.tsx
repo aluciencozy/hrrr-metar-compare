@@ -18,11 +18,19 @@ import { fetchOpenMeteoForecast } from "@/lib/openMeteo";
 import { searchSchema } from "@/lib/schemas";
 import type { ForecastRow, MetarRow, SearchValues } from "@/types/weather";
 
+function formatLocalDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 const defaultSearchValues: SearchValues = {
   stationId: "KMCO",
   latitude: 28.4294,
   longitude: -81.309,
-  date: new Date().toISOString().slice(0, 10),
+  date: formatLocalDateInputValue(new Date()),
 };
 
 export default function Home() {
