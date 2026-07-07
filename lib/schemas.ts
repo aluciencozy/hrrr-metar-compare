@@ -15,9 +15,13 @@ export const searchSchema = z.object({
     .trim()
     .regex(/^[A-Z]{4}$/i, "Use a four-letter ICAO station code.")
     .transform((value) => value.toUpperCase()),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD."),
+  forecastLeadDays: z.coerce.number().int().min(0).max(7),
+});
+
+export const coordinateSchema = z.object({
   latitude: requiredNumber(-90, 90),
   longitude: requiredNumber(-180, 180),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD."),
 });
 
 export type SearchSchema = z.infer<typeof searchSchema>;

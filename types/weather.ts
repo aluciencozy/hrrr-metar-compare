@@ -2,6 +2,7 @@ export type ForecastRow = {
   source: "open-meteo";
   model: "hrrr" | "gfs-hrrr" | string;
   timeUtc: string;
+  forecastLeadDays: number;
   temperatureC?: number;
   dewPointC?: number;
   windSpeedKt?: number;
@@ -55,9 +56,19 @@ export type ErrorMetric = {
 
 export type ErrorSummary = Partial<Record<keyof ComparisonErrors, ErrorMetric>>;
 
+export type DisplayTimeZone = "America/New_York" | "UTC";
+
+export type StationInfo = {
+  stationId: string;
+  name?: string;
+  latitude: number;
+  longitude: number;
+  state?: string;
+  country?: string;
+};
+
 export type SearchValues = {
   stationId: string;
-  latitude: number | string;
-  longitude: number | string;
   date: string;
+  forecastLeadDays: number | string;
 };

@@ -7,6 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { SearchValues } from "@/types/weather";
 
 type SearchFormProps = {
@@ -29,7 +36,7 @@ export function SearchForm({
       </CardHeader>
       <CardContent>
         <form
-          className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
+          className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit(values);
@@ -50,36 +57,6 @@ export function SearchForm({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="latitude">Latitude</Label>
-            <Input
-              id="latitude"
-              type="number"
-              step="0.0001"
-              value={values.latitude}
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  latitude: event.target.value,
-                }))
-              }
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="longitude">Longitude</Label>
-            <Input
-              id="longitude"
-              type="number"
-              step="0.0001"
-              value={values.longitude}
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  longitude: event.target.value,
-                }))
-              }
-            />
-          </div>
-          <div className="grid gap-2">
             <Label htmlFor="date">Date</Label>
             <Input
               id="date"
@@ -92,6 +69,38 @@ export function SearchForm({
                 }))
               }
             />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="forecastLeadDays">Forecast made</Label>
+            <Select
+              value={String(values.forecastLeadDays)}
+              onValueChange={(value) =>
+                setValues((current) => ({
+                  ...current,
+                  forecastLeadDays: value,
+                }))
+              }
+            >
+              <SelectTrigger id="forecastLeadDays" className="w-full">
+                <SelectValue>
+                  {(value) =>
+                    Number(value) === 0
+                      ? "Latest run"
+                      : `${Number(value) * 24} hours prior`
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                <SelectItem value="0">Latest run</SelectItem>
+                <SelectItem value="1">24 hours prior</SelectItem>
+                <SelectItem value="2">48 hours prior</SelectItem>
+                <SelectItem value="3">72 hours prior</SelectItem>
+                <SelectItem value="4">96 hours prior</SelectItem>
+                <SelectItem value="5">120 hours prior</SelectItem>
+                <SelectItem value="6">144 hours prior</SelectItem>
+                <SelectItem value="7">168 hours prior</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={isLoading}>

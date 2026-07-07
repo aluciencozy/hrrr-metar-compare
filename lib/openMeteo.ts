@@ -1,36 +1,48 @@
 import { normalizeOpenMeteoForecast } from "@/lib/normalize";
-import { searchSchema } from "@/lib/schemas";
+import { coordinateSchema, searchSchema } from "@/lib/schemas";
 import type { ForecastRow, SearchValues } from "@/types/weather";
 
-export const OPEN_METEO_FORECAST_ENDPOINT =
-  "https://api.open-meteo.com/v1/forecast";
+export const OPEN_METEO_PREVIOUS_RUNS_ENDPOINT =
+  "https://previous-runs-api.open-meteo.com/v1/forecast";
 
 type OpenMeteoSearchValues = Pick<
   SearchValues,
-  "latitude" | "longitude" | "date"
->;
+  "date" | "forecastLeadDays"
+> & {
+  latitude: number;
+  longitude: number;
+};
 
 export function buildOpenMeteoUrl(values: OpenMeteoSearchValues) {
+  const suffix = `_previous_day${values.forecastLeadDays}`;
   const params = new URLSearchParams({
     latitude: String(values.latitude),
     longitude: String(values.longitude),
     start_date: values.date,
     end_date: values.date,
     hourly:
-      "temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl",
+      [
+        `temperature_2m${suffix}`,
+        `dew_point_2m${suffix}`,
+        `wind_speed_10m${suffix}`,
+        `wind_gusts_10m${suffix}`,
+        `wind_direction_10m${suffix}`,
+        `pressure_msl${suffix}`,
+      ].join(","),
     temperature_unit: "celsius",
     wind_speed_unit: "kn",
     timezone: "UTC",
   });
 
-  return `${OPEN_METEO_FORECAST_ENDPOINT}?${params.toString()}`;
+  return `${OPEN_METEO_PREVIOUS_RUNS_ENDPOINT}?${params.toString()}`;
 }
 
 export async function fetchOpenMeteoForecast(
   values: OpenMeteoSearchValues
 ): Promise<ForecastRow[]> {
   const parsed = searchSchema
-    .pick({ latitude: true, longitude: true, date: true })
+    .pick({ date: true, forecastLeadDays: true })
+    .and(coordinateSchema)
     .parse(values);
   const response = await fetch(buildOpenMeteoUrl(parsed));
 
@@ -39,7 +51,7 @@ export async function fetchOpenMeteoForecast(
   }
 
   const payload: unknown = await response.json();
-  const rows = normalizeOpenMeteoForecast(payload);
+  const rows = normalizeOpenMeteoForecast(payload, parsed.forecastLeadDays);
 
   if (rows.length === 0) {
     throw new Error("Open-Meteo returned no hourly forecast rows.");

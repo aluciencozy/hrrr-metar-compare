@@ -11,16 +11,17 @@ import {
 } from "recharts";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUtcForDisplay } from "@/lib/time";
-import type { ComparisonRow } from "@/types/weather";
+import { formatTimeForDisplay } from "@/lib/time";
+import type { ComparisonRow, DisplayTimeZone } from "@/types/weather";
 
 type WeatherChartProps = {
   rows: ComparisonRow[];
+  timeZone: DisplayTimeZone;
 };
 
-export function WeatherChart({ rows }: WeatherChartProps) {
+export function WeatherChart({ rows, timeZone }: WeatherChartProps) {
   const data = rows.map((row) => ({
-    time: formatUtcForDisplay(row.observationTimeUtc),
+    time: formatTimeForDisplay(row.observationTimeUtc, timeZone),
     forecast: row.forecast.temperatureC,
     observed: row.observation.temperatureC,
   }));
@@ -39,15 +40,33 @@ export function WeatherChart({ rows }: WeatherChartProps) {
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ left: 8, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="time" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
+              <CartesianGrid
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+              />
+              <XAxis
+                dataKey="time"
+                stroke="var(--muted-foreground)"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              />
+              <YAxis
+                stroke="var(--muted-foreground)"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "var(--popover)",
+                  borderColor: "var(--border)",
+                  color: "var(--popover-foreground)",
+                }}
+                itemStyle={{ color: "var(--popover-foreground)" }}
+                labelStyle={{ color: "var(--popover-foreground)" }}
+              />
               <Line
                 type="monotone"
                 dataKey="forecast"
                 name="Forecast C"
-                stroke="var(--chart-2)"
+                stroke="var(--chart-temperature-forecast)"
                 strokeWidth={2}
                 dot={false}
               />
@@ -55,7 +74,7 @@ export function WeatherChart({ rows }: WeatherChartProps) {
                 type="monotone"
                 dataKey="observed"
                 name="Observed C"
-                stroke="var(--chart-5)"
+                stroke="var(--chart-temperature-observed)"
                 strokeWidth={2}
                 dot={false}
               />

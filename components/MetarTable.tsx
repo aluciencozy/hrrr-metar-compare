@@ -7,14 +7,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatUtcForDisplay } from "@/lib/time";
-import type { MetarRow } from "@/types/weather";
+import { displayTimeZoneLabel, formatTimeForDisplay } from "@/lib/time";
+import type { DisplayTimeZone, MetarRow } from "@/types/weather";
 
 type MetarTableProps = {
   rows: MetarRow[];
+  timeZone: DisplayTimeZone;
 };
 
-export function MetarTable({ rows }: MetarTableProps) {
+export function MetarTable({ rows, timeZone }: MetarTableProps) {
+  const timeZoneLabel = displayTimeZoneLabel(timeZone);
+
   return (
     <Card>
       <CardHeader>
@@ -24,7 +27,7 @@ export function MetarTable({ rows }: MetarTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Observed UTC</TableHead>
+              <TableHead>Observed {timeZoneLabel}</TableHead>
               <TableHead>Temp C</TableHead>
               <TableHead>Dew point C</TableHead>
               <TableHead>Wind kt</TableHead>
@@ -44,7 +47,7 @@ export function MetarTable({ rows }: MetarTableProps) {
               rows.map((row) => (
                 <TableRow key={`${row.stationId}-${row.observationTimeUtc}`}>
                   <TableCell>
-                    {formatUtcForDisplay(row.observationTimeUtc)}
+                    {formatTimeForDisplay(row.observationTimeUtc, timeZone)}
                   </TableCell>
                   <TableCell>{row.temperatureC ?? "-"}</TableCell>
                   <TableCell>{row.dewPointC ?? "-"}</TableCell>

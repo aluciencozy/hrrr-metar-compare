@@ -7,14 +7,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatUtcForDisplay } from "@/lib/time";
-import type { ComparisonRow } from "@/types/weather";
+import { displayTimeZoneLabel, formatTimeForDisplay } from "@/lib/time";
+import type { ComparisonRow, DisplayTimeZone } from "@/types/weather";
 
 type ComparisonTableProps = {
   rows: ComparisonRow[];
+  timeZone: DisplayTimeZone;
 };
 
-export function ComparisonTable({ rows }: ComparisonTableProps) {
+export function ComparisonTable({ rows, timeZone }: ComparisonTableProps) {
+  const timeZoneLabel = displayTimeZoneLabel(timeZone);
+  const leadLabel = (leadDays: number) =>
+    leadDays === 0 ? "Latest run" : `${leadDays * 24}h prior`;
+
   return (
     <Card>
       <CardHeader>
@@ -24,8 +29,9 @@ export function ComparisonTable({ rows }: ComparisonTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Observed UTC</TableHead>
-              <TableHead>Forecast UTC</TableHead>
+              <TableHead>Observed {timeZoneLabel}</TableHead>
+              <TableHead>Forecast {timeZoneLabel}</TableHead>
+              <TableHead>Forecast made</TableHead>
               <TableHead>Temp forecast</TableHead>
               <TableHead>Temp actual</TableHead>
               <TableHead>Temp error</TableHead>
@@ -38,7 +44,7 @@ export function ComparisonTable({ rows }: ComparisonTableProps) {
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-muted-foreground">
+                <TableCell colSpan={10} className="text-muted-foreground">
                   Matched comparison rows will appear here when data overlaps
                   within 30 minutes.
                 </TableCell>
@@ -46,8 +52,13 @@ export function ComparisonTable({ rows }: ComparisonTableProps) {
             ) : (
               rows.map((row) => (
                 <TableRow key={`${row.stationId}-${row.observationTimeUtc}`}>
-                  <TableCell>{formatUtcForDisplay(row.observationTimeUtc)}</TableCell>
-                  <TableCell>{formatUtcForDisplay(row.forecastTimeUtc)}</TableCell>
+                  <TableCell>
+                    {formatTimeForDisplay(row.observationTimeUtc, timeZone)}
+                  </TableCell>
+                  <TableCell>
+                    {formatTimeForDisplay(row.forecastTimeUtc, timeZone)}
+                  </TableCell>
+                  <TableCell>{leadLabel(row.forecast.forecastLeadDays)}</TableCell>
                   <TableCell>{row.forecast.temperatureC ?? "-"}</TableCell>
                   <TableCell>{row.observation.temperatureC ?? "-"}</TableCell>
                   <TableCell>{row.errors.temperatureC ?? "-"}</TableCell>

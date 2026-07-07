@@ -7,14 +7,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatUtcForDisplay } from "@/lib/time";
-import type { ForecastRow } from "@/types/weather";
+import { displayTimeZoneLabel, formatTimeForDisplay } from "@/lib/time";
+import type { DisplayTimeZone, ForecastRow } from "@/types/weather";
 
 type ForecastTableProps = {
   rows: ForecastRow[];
+  timeZone: DisplayTimeZone;
 };
 
-export function ForecastTable({ rows }: ForecastTableProps) {
+export function ForecastTable({ rows, timeZone }: ForecastTableProps) {
+  const timeZoneLabel = displayTimeZoneLabel(timeZone);
+  const leadLabel = (leadDays: number) =>
+    leadDays === 0 ? "Latest run" : `${leadDays * 24}h prior`;
+
   return (
     <Card>
       <CardHeader>
@@ -24,7 +29,8 @@ export function ForecastTable({ rows }: ForecastTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Time UTC</TableHead>
+              <TableHead>Time {timeZoneLabel}</TableHead>
+              <TableHead>Forecast made</TableHead>
               <TableHead>Temp C</TableHead>
               <TableHead>Dew point C</TableHead>
               <TableHead>Wind kt</TableHead>
@@ -36,14 +42,15 @@ export function ForecastTable({ rows }: ForecastTableProps) {
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-muted-foreground">
+                <TableCell colSpan={8} className="text-muted-foreground">
                   Forecast rows will appear after a comparison runs.
                 </TableCell>
               </TableRow>
             ) : (
               rows.map((row) => (
                 <TableRow key={row.timeUtc}>
-                  <TableCell>{formatUtcForDisplay(row.timeUtc)}</TableCell>
+                  <TableCell>{formatTimeForDisplay(row.timeUtc, timeZone)}</TableCell>
+                  <TableCell>{leadLabel(row.forecastLeadDays)}</TableCell>
                   <TableCell>{row.temperatureC ?? "-"}</TableCell>
                   <TableCell>{row.dewPointC ?? "-"}</TableCell>
                   <TableCell>{row.windSpeedKt ?? "-"}</TableCell>
