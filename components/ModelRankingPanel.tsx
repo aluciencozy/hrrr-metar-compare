@@ -13,12 +13,14 @@ import type { ForecastModelId, ModelRanking } from "@/types/weather";
 type ModelRankingPanelProps = {
   selectedModels: ForecastModelId[];
   rankings: ModelRanking[];
+  isLoading?: boolean;
   onSelectionChange: (models: ForecastModelId[]) => void;
 };
 
 export function ModelRankingPanel({
   selectedModels,
   rankings,
+  isLoading = false,
   onSelectionChange,
 }: ModelRankingPanelProps) {
   const [filter, setFilter] = useState("");
@@ -50,12 +52,11 @@ export function ModelRankingPanel({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Trophy className="size-4" />
-          Compare and rank models
+          Select forecast models
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Optional. Choose at least two of the Open-Meteo Previous Runs
-          models, then run Compare. Lower scores indicate less error against
-          METAR observations.
+          Every selected model appears throughout the page. When two or more
+          return data, they are also ranked against the same METAR observations.
         </p>
       </CardHeader>
       <CardContent className="grid gap-5">
@@ -72,6 +73,7 @@ export function ModelRankingPanel({
             <Button
               type="button"
               variant="outline"
+              disabled={isLoading}
               onClick={() =>
                 onSelectionChange(FORECAST_MODELS.map((model) => model.id))
               }
@@ -81,7 +83,7 @@ export function ModelRankingPanel({
             <Button
               type="button"
               variant="ghost"
-              disabled={selectedModels.length === 0}
+              disabled={isLoading || selectedModels.length === 0}
               onClick={() => onSelectionChange([])}
             >
               Clear
@@ -103,6 +105,7 @@ export function ModelRankingPanel({
                       type="checkbox"
                       className="mt-1 size-4"
                       checked={selectedModels.includes(model.id)}
+                      disabled={isLoading}
                       onChange={() => toggle(model.id)}
                     />
                     <span className="grid gap-1">
@@ -127,13 +130,13 @@ export function ModelRankingPanel({
           {selectedModels.length} of {FORECAST_MODELS.length} models selected
         </p>
 
-        {selectedModels.length === 1 && (
+        {selectedModels.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Select one more model to enable ranking.
+            Select at least one model to run a comparison.
           </p>
         )}
 
-        {rankings.length > 0 && (
+        {rankings.length > 1 && (
           <ol className="grid gap-3">
             {rankings.map((ranking, index) => (
               <li

@@ -1,16 +1,21 @@
 import { normalizeOpenMeteoForecast } from "@/lib/normalize";
 import { coordinateSchema, searchSchema } from "@/lib/schemas";
-import type { ForecastRow, SearchValues } from "@/types/weather";
+import type {
+  ForecastModelId,
+  ForecastRow,
+  SearchValues,
+} from "@/types/weather";
 
 export const OPEN_METEO_PREVIOUS_RUNS_ENDPOINT =
   "https://previous-runs-api.open-meteo.com/v1/forecast";
 
 type OpenMeteoSearchValues = Pick<
   SearchValues,
-  "date" | "forecastLeadDays" | "model"
+  "date" | "forecastLeadDays"
 > & {
   latitude: number;
   longitude: number;
+  model: ForecastModelId;
 };
 
 export function buildOpenMeteoUrl(values: OpenMeteoSearchValues) {
@@ -42,10 +47,15 @@ export function buildOpenMeteoUrl(values: OpenMeteoSearchValues) {
 export async function fetchOpenMeteoForecast(
   values: OpenMeteoSearchValues
 ): Promise<ForecastRow[]> {
-  const parsed = searchSchema
-    .pick({ date: true, forecastLeadDays: true, model: true })
-    .and(coordinateSchema)
+  const parsedSearch = searchSchema
+    .pick({ date: true, forecastLeadDays: true })
     .parse(values);
+  const parsedCoordinates = coordinateSchema.parse(values);
+  const parsed = {
+    ...parsedSearch,
+    ...parsedCoordinates,
+    model: values.model,
+  };
   const response = await fetch(buildOpenMeteoUrl(parsed));
 
   if (!response.ok) {

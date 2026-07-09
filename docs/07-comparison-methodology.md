@@ -64,8 +64,9 @@ Do not create a single overall grade in the MVP unless requested later.
 
 ## Multi-model ranking
 
-Ranking is opt-in and requires at least two selected models. Each model is
-matched independently to the same METAR observations using the rule above.
+Every selected model is matched independently to the same METAR observations
+using the rule above. When at least two models return comparable data, the page
+automatically ranks them.
 
 The score is the average normalized mean absolute error across available
 temperature (5 C), dew point (5 C), wind speed (10 kt), wind gust (10 kt),

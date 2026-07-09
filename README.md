@@ -6,11 +6,11 @@ airport station and date.
 
 ## What it does
 
-- Accepts an ICAO station code, date, forecast model, and lead-time selection.
-- Lets the user render the page with any weather model exposed by Open-Meteo
+- Accepts an ICAO station code, date, multiple forecast models, and lead-time selection.
+- Lets the user render the page with any combination of weather models exposed by Open-Meteo
   Previous Runs, including HRRR, GFS, ECMWF, ICON, NAM, and regional models.
-- Optionally fetches any combination of the available models and ranks their
-  errors against the same METAR observations.
+- Automatically ranks multiple selected models against the same METAR
+  observations.
 - Looks up station metadata and coordinates from AviationWeather.gov.
 - Fetches hourly previous-run forecast data from Open-Meteo using the station coordinates.
 - Fetches METAR observations from AviationWeather.gov using lightweight Next.js proxies.
@@ -31,11 +31,10 @@ Date: today's local date
 Forecast made: 24 hours prior
 ```
 
-Use the model selector to choose the model that drives the page. The optional
-model ranking starts with no models selected; search or browse the provider
-groups and choose two or more before running a comparison. Use the forecast
-selector to compare the latest Open-Meteo run or forecasts made 24 to 168 hours
-before the selected date.
+Use the searchable provider groups to choose every model that should appear on
+the page. Select one for a standalone comparison or two or more to compare and
+rank them together. Use the forecast selector to compare the latest Open-Meteo
+run or forecasts made 24 to 168 hours before the selected date.
 
 ## Run locally
 
@@ -81,7 +80,7 @@ No API keys, paid accounts, or secret environment variables are required for the
   Visibility is therefore displayed from METAR observations only.
 - Regional models such as HRRR, NAM, ICON-D2, and AROME may return no data
   outside their domains or beyond their forecast horizons. Unavailable models
-  are skipped when ranking and reported to the user.
+  are skipped throughout the comparison and reported to the user.
 - METAR reports can omit values such as gusts, pressure, or numeric wind direction, so some comparison fields may be blank.
 - AviationWeather.gov does not allow browser cross-origin requests, so METAR and station metadata are fetched through local `/api/metars` and `/api/station` route handlers.
 - The app does not store comparisons, authenticate users, or run background jobs.

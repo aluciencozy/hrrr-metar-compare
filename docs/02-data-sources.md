@@ -7,10 +7,10 @@ Open-Meteo provides a free weather API that does not require an API key for norm
 For this app, Open-Meteo is used as the forecast source.
 
 The model catalog mirrors every weather model listed by the Open-Meteo
-Previous Runs API. The same catalog powers the primary page model and the
-optional ranking selection. It includes automatic/seamless choices, global
-models, ensemble means, and regional models such as HRRR, NAM, AROME, and
-ICON-D2.
+Previous Runs API. One multi-model selection powers forecast rows, matched
+comparisons, charts, error summaries, and rankings. It includes
+automatic/seamless choices, global models, ensemble means, and regional models
+such as HRRR, NAM, AROME, and ICON-D2.
 
 Important notes:
 

@@ -23,7 +23,6 @@ import {
 import {
   compareForecastToMetars,
   rankModels,
-  summarizeErrors,
 } from "@/lib/compare";
 import {
   fetchAviationWeatherMetars,
@@ -53,14 +52,38 @@ const defaultSearchValues: SearchValues = {
   stationId: "KMCO",
   date: formatLocalDateInputValue(new Date()),
   forecastLeadDays: 1,
-  model: "ncep_gfs_global",
 };
 
+async function fetchSelectedModels(
+  models: ForecastModelId[],
+  values: {
+    date: string;
+    forecastLeadDays: number;
+    latitude: number;
+    longitude: number;
+  }
+) {
+  const results: PromiseSettledResult<ForecastRow[]>[] = [];
+  const concurrency = 6;
+
+  for (let index = 0; index < models.length; index += concurrency) {
+    const batch = models.slice(index, index + concurrency);
+    results.push(
+      ...(await Promise.allSettled(
+        batch.map((model) => fetchOpenMeteoForecast({ ...values, model }))
+      ))
+    );
+  }
+
+  return results;
+}
+
 export default function Home() {
-  const [forecastRows, setForecastRows] = useState<ForecastRow[]>([]);
+  const [forecastGroups, setForecastGroups] = useState<ForecastRow[][]>([]);
   const [metarRows, setMetarRows] = useState<MetarRow[]>([]);
-  const [rankingForecasts, setRankingForecasts] = useState<ForecastRow[][]>([]);
-  const [rankingModels, setRankingModels] = useState<ForecastModelId[]>([]);
+  const [selectedModels, setSelectedModels] = useState<ForecastModelId[]>([
+    "ncep_gfs_global",
+  ]);
   const [stationInfo, setStationInfo] = useState<StationInfo>();
   const [displayTimeZone, setDisplayTimeZone] = useState<DisplayTimeZone>(
     DEFAULT_DISPLAY_TIME_ZONE
@@ -68,17 +91,20 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string>();
   const [rankingMessage, setRankingMessage] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
-  const comparisonRows = useMemo(
-    () => compareForecastToMetars(forecastRows, metarRows),
-    [forecastRows, metarRows]
+  const forecastRows = useMemo(
+    () => forecastGroups.flat(),
+    [forecastGroups]
   );
-  const errorSummary = useMemo(
-    () => summarizeErrors(comparisonRows),
-    [comparisonRows]
+  const comparisonRows = useMemo(
+    () =>
+      forecastGroups.flatMap((forecasts) =>
+        compareForecastToMetars(forecasts, metarRows)
+      ),
+    [forecastGroups, metarRows]
   );
   const rankings = useMemo(
-    () => rankModels(rankingForecasts, metarRows),
-    [rankingForecasts, metarRows]
+    () => rankModels(forecastGroups, metarRows),
+    [forecastGroups, metarRows]
   );
 
   async function handleSearch(values: SearchValues) {
@@ -89,69 +115,55 @@ export default function Home() {
       return;
     }
 
+    if (selectedModels.length === 0) {
+      setErrorMessage("Select at least one forecast model.");
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage(undefined);
     setRankingMessage(undefined);
 
     try {
       const station = await fetchAviationWeatherStation(parsed.data);
-      const modelsToFetch = Array.from(
-        new Set([
-          parsed.data.model,
-          ...(rankingModels.length >= 2 ? rankingModels : []),
-        ])
-      );
       const [forecastResults, metars] = await Promise.all([
-        Promise.allSettled(
-          modelsToFetch.map((model) =>
-            fetchOpenMeteoForecast({
-              date: parsed.data.date,
-              forecastLeadDays: parsed.data.forecastLeadDays,
-              model,
-              latitude: station.latitude,
-              longitude: station.longitude,
-            })
-          )
-        ),
+        fetchSelectedModels(selectedModels, {
+          date: parsed.data.date,
+          forecastLeadDays: parsed.data.forecastLeadDays,
+          latitude: station.latitude,
+          longitude: station.longitude,
+        }),
         fetchAviationWeatherMetars(parsed.data),
       ]);
       const successfulForecasts = forecastResults.flatMap((result) =>
         result.status === "fulfilled" ? [result.value] : []
       );
-      const primaryForecasts = successfulForecasts.find(
-        (rows) => rows[0]?.model === parsed.data.model
-      );
 
-      if (!primaryForecasts) {
-        const primaryIndex = modelsToFetch.indexOf(parsed.data.model);
-        const failure = forecastResults[primaryIndex];
+      if (successfulForecasts.length === 0) {
+        const firstFailure = forecastResults.find(
+          (result) => result.status === "rejected"
+        );
         throw new Error(
-          failure?.status === "rejected" && failure.reason instanceof Error
-            ? failure.reason.message
-            : "The selected forecast model returned no data."
+          firstFailure?.status === "rejected" &&
+            firstFailure.reason instanceof Error
+            ? firstFailure.reason.message
+            : "The selected forecast models returned no data."
         );
       }
 
-      const rankingRows =
-        rankingModels.length >= 2
-          ? successfulForecasts.filter((rows) =>
-              rankingModels.includes(rows[0]?.model)
-            )
-          : [];
-      const failedRankingCount =
-        rankingModels.length >= 2
-          ? rankingModels.length - rankingRows.length
-          : 0;
+      const failedModelCount =
+        selectedModels.length - successfulForecasts.length;
 
       setStationInfo(station);
-      setForecastRows(primaryForecasts);
-      setRankingForecasts(rankingRows);
+      setForecastGroups(successfulForecasts);
       setMetarRows(metars);
 
-      if (failedRankingCount > 0) {
+      if (failedModelCount > 0) {
         setRankingMessage(
-          `${failedRankingCount} selected model${failedRankingCount === 1 ? "" : "s"} had no data for this location, date, or lead time.${
-            rankingRows.length >= 2 ? " Available models were ranked." : ""
+          `${failedModelCount} selected model${failedModelCount === 1 ? "" : "s"} had no data for this location, date, or lead time.${
+            successfulForecasts.length >= 2
+              ? " Available models were compared and ranked."
+              : ""
           }`
         );
       }
@@ -162,8 +174,7 @@ export default function Home() {
           : "Unable to fetch weather comparison data.";
       setErrorMessage(message);
       setStationInfo(undefined);
-      setForecastRows([]);
-      setRankingForecasts([]);
+      setForecastGroups([]);
       setMetarRows([]);
 
       if (process.env.NODE_ENV === "development") {
@@ -188,8 +199,9 @@ export default function Home() {
                 Forecast Model vs METAR Comparison
               </h1>
               <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                Render any Open-Meteo model and compare fixed-lead forecasts
-                against AviationWeather.gov METAR observations.
+                Select one or more Open-Meteo models and compare every
+                fixed-lead forecast against AviationWeather.gov METAR
+                observations.
               </p>
             </div>
           </div>
@@ -224,6 +236,16 @@ export default function Home() {
           </div>
         </header>
 
+        <ModelRankingPanel
+          selectedModels={selectedModels}
+          rankings={rankings}
+          isLoading={isLoading}
+          onSelectionChange={(models) => {
+            setSelectedModels(models);
+            setForecastGroups([]);
+          }}
+        />
+
         <SearchForm
           defaultValues={defaultSearchValues}
           isLoading={isLoading}
@@ -246,7 +268,7 @@ export default function Home() {
               (isLoading
                 ? "Looking up station coordinates, then requesting the selected Open-Meteo models and AviationWeather METAR observations."
                 : forecastRows.length > 0 || metarRows.length > 0
-                  ? `${forecastRows.length} forecast rows and ${metarRows.length} METAR observations loaded for ${
+                  ? `${forecastRows.length} forecast rows across ${forecastGroups.length} model${forecastGroups.length === 1 ? "" : "s"} and ${metarRows.length} METAR observations loaded for ${
                       stationInfo?.stationId ?? "the selected station"
                     }${
                       stationInfo?.name ? ` (${stationInfo.name})` : ""
@@ -258,23 +280,12 @@ export default function Home() {
         {rankingMessage && (
           <Alert>
             <AlertCircle />
-            <AlertTitle>Some ranking data is unavailable</AlertTitle>
+            <AlertTitle>Some model data is unavailable</AlertTitle>
             <AlertDescription>{rankingMessage}</AlertDescription>
           </Alert>
         )}
 
-        <ModelRankingPanel
-          selectedModels={rankingModels}
-          rankings={rankings}
-          onSelectionChange={(models) => {
-            setRankingModels(models);
-            setRankingForecasts([]);
-          }}
-        />
-
-        <ErrorSummaryCards
-          summary={errorSummary}
-        />
+        <ErrorSummaryCards rankings={rankings} />
 
         <Separator />
 

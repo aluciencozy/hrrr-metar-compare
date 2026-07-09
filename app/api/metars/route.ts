@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
   const response = await fetch(buildAviationWeatherMetarUrl(parsed.data), {
     headers: {
-      "User-Agent": "hrrr-metar-compare/0.1 (local MVP)",
+      "User-Agent": "forecast-metar-compare/0.1",
     },
   });
 

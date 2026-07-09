@@ -85,5 +85,4 @@ export type SearchValues = {
   stationId: string;
   date: string;
   forecastLeadDays: number | string;
-  model: ForecastModelId;
 };

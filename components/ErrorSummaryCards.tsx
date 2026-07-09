@@ -1,48 +1,61 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ErrorSummary } from "@/types/weather";
-
-type SummaryCard = {
-  label: string;
-  value: string | number;
-};
+import { modelLabel } from "@/lib/models";
+import type { ModelRanking } from "@/types/weather";
 
 type ErrorSummaryCardsProps = {
-  summary: ErrorSummary;
+  rankings: ModelRanking[];
 };
 
-const metricLabels: Partial<Record<keyof ErrorSummary, string>> = {
-  temperatureC: "Avg temp error",
-  windSpeedKt: "Avg wind speed error",
-  windDirectionDeg: "Avg wind direction error",
-};
-
-export function ErrorSummaryCards({
-  summary,
-}: ErrorSummaryCardsProps) {
-  const metricCards = Object.entries(metricLabels).flatMap<SummaryCard>(
-    ([key, label]) => {
-      const metric = summary[key as keyof ErrorSummary];
-
-      if (!metric || !label) {
-        return [];
-      }
-
-      return [{ label, value: metric.meanAbsoluteError.toFixed(1) }];
-    }
-  );
+export function ErrorSummaryCards({ rankings }: ErrorSummaryCardsProps) {
+  if (rankings.length === 0) {
+    return null;
+  }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {metricCards.map((card) => (
-        <Card key={card.label} size="sm">
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {rankings.map((ranking) => (
+        <Card key={ranking.model} size="sm">
           <CardHeader>
-            <CardTitle>{card.label}</CardTitle>
+            <CardTitle>{modelLabel(ranking.model)}</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{card.value}</div>
+          <CardContent className="grid grid-cols-3 gap-3">
+            <Metric
+              label="Temp"
+              value={ranking.summary.temperatureC?.meanAbsoluteError}
+              unit="°C"
+            />
+            <Metric
+              label="Wind"
+              value={ranking.summary.windSpeedKt?.meanAbsoluteError}
+              unit=" kt"
+            />
+            <Metric
+              label="Direction"
+              value={ranking.summary.windDirectionDeg?.meanAbsoluteError}
+              unit="°"
+            />
           </CardContent>
         </Card>
       ))}
+    </section>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value?: number;
+  unit: string;
+}) {
+  return (
+    <div>
+      <div className="text-xs text-muted-foreground">{label} MAE</div>
+      <div className="text-lg font-semibold">
+        {value === undefined ? "—" : `${value.toFixed(1)}${unit}`}
+      </div>
     </div>
   );
 }
