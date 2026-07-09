@@ -1,15 +1,19 @@
-# HRRR vs METAR Weather Comparison App
+# Forecast Model vs METAR Comparison App
 
-A frontend-first Next.js MVP for comparing fixed-lead Open-Meteo HRRR/GFS forecast data against AviationWeather.gov METAR observations for a selected airport station and date.
+A frontend-first Next.js app for comparing fixed-lead Open-Meteo ECMWF, GFS, ICON, and NAM forecast data against AviationWeather.gov METAR observations for a selected airport station and date.
 
 ## What it does
 
-- Accepts an ICAO station code, date, and forecast lead-time selection.
+- Accepts an ICAO station code, date, forecast model, and lead-time selection.
+- Optionally fetches any combination of ECMWF, GFS, ICON, and NAM and ranks
+  their errors against the same METAR observations.
 - Looks up station metadata and coordinates from AviationWeather.gov.
 - Fetches hourly previous-run forecast data from Open-Meteo using the station coordinates.
 - Fetches METAR observations from AviationWeather.gov using lightweight Next.js proxies.
 - Normalizes both datasets into shared weather rows.
 - Matches each METAR observation to the nearest forecast hour when it is within 30 minutes.
+- Displays forecast precipitation and observed METAR visibility alongside the
+  existing weather variables.
 - Displays summary metrics, comparison rows, forecast rows, METAR rows, and a temperature chart.
 - Lets users switch displayed table and chart times between Eastern time and UTC.
 
@@ -23,7 +27,10 @@ Date: today's local date
 Forecast made: 24 hours prior
 ```
 
-Use the forecast selector to compare the latest Open-Meteo run or forecasts made 24 to 168 hours before the selected date.
+Use the model selector to choose ECMWF, GFS, ICON, or NAM. The optional model
+ranking starts with no models selected; choose two or more before running a
+comparison. Use the forecast selector to compare the latest Open-Meteo run or
+forecasts made 24 to 168 hours before the selected date.
 
 ## Run locally
 
@@ -64,7 +71,11 @@ No API keys, paid accounts, or secret environment variables are required for the
 ## Known limitations
 
 - Open-Meteo forecast values are model estimates for station coordinates returned by AviationWeather.gov, while METAR values are station observations.
-- The MVP compares valid forecast times to observation times for the selected previous-run lead time; it does not verify model initialization metadata beyond the Open-Meteo previous-run variable selected.
+- The app compares valid forecast times to observation times for the selected previous-run lead time; it does not verify model initialization metadata beyond the Open-Meteo previous-run variable selected.
+- Open-Meteo Previous Runs supplies precipitation but not forecast visibility.
+  Visibility is therefore displayed from METAR observations only.
+- NAM is regional and may return no data outside its North American domain or
+  beyond its available forecast horizon.
 - METAR reports can omit values such as gusts, pressure, or numeric wind direction, so some comparison fields may be blank.
 - AviationWeather.gov does not allow browser cross-origin requests, so METAR and station metadata are fetched through local `/api/metars` and `/api/station` route handlers.
 - The app does not store comparisons, authenticate users, or run background jobs.

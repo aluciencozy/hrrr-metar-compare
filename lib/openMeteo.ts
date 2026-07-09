@@ -7,7 +7,7 @@ export const OPEN_METEO_PREVIOUS_RUNS_ENDPOINT =
 
 type OpenMeteoSearchValues = Pick<
   SearchValues,
-  "date" | "forecastLeadDays"
+  "date" | "forecastLeadDays" | "model"
 > & {
   latitude: number;
   longitude: number;
@@ -28,7 +28,9 @@ export function buildOpenMeteoUrl(values: OpenMeteoSearchValues) {
         `wind_gusts_10m${suffix}`,
         `wind_direction_10m${suffix}`,
         `pressure_msl${suffix}`,
+        `precipitation${suffix}`,
       ].join(","),
+    models: values.model,
     temperature_unit: "celsius",
     wind_speed_unit: "kn",
     timezone: "UTC",
@@ -41,7 +43,7 @@ export async function fetchOpenMeteoForecast(
   values: OpenMeteoSearchValues
 ): Promise<ForecastRow[]> {
   const parsed = searchSchema
-    .pick({ date: true, forecastLeadDays: true })
+    .pick({ date: true, forecastLeadDays: true, model: true })
     .and(coordinateSchema)
     .parse(values);
   const response = await fetch(buildOpenMeteoUrl(parsed));
@@ -51,7 +53,11 @@ export async function fetchOpenMeteoForecast(
   }
 
   const payload: unknown = await response.json();
-  const rows = normalizeOpenMeteoForecast(payload, parsed.forecastLeadDays);
+  const rows = normalizeOpenMeteoForecast(
+    payload,
+    parsed.forecastLeadDays,
+    parsed.model
+  );
 
   if (rows.length === 0) {
     throw new Error("Open-Meteo returned no hourly forecast rows.");

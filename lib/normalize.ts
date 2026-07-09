@@ -1,4 +1,4 @@
-import type { ForecastRow, MetarRow } from "@/types/weather";
+import type { ForecastModelId, ForecastRow, MetarRow } from "@/types/weather";
 import { roundTo } from "@/lib/units";
 
 type OpenMeteoHourly = {
@@ -54,7 +54,8 @@ function hourlyValue(
 
 export function normalizeOpenMeteoForecast(
   payload: unknown,
-  forecastLeadDays = 0
+  forecastLeadDays = 0,
+  model: ForecastModelId = "gfs_global"
 ): ForecastRow[] {
   const hourly = (payload as OpenMeteoResponse).hourly;
 
@@ -72,7 +73,7 @@ export function normalizeOpenMeteoForecast(
     return [
       {
         source: "open-meteo",
-        model: "gfs-hrrr",
+        model,
         timeUtc,
         forecastLeadDays,
         temperatureC: numberOrUndefined(
@@ -92,6 +93,9 @@ export function normalizeOpenMeteoForecast(
         ),
         pressureHpa: numberOrUndefined(
           hourlyValue(hourly, "pressure_msl", forecastLeadDays, index)
+        ),
+        precipitationMm: numberOrUndefined(
+          hourlyValue(hourly, "precipitation", forecastLeadDays, index)
         ),
         raw: payload,
       },

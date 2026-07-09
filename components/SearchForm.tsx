@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FORECAST_MODELS, modelLabel } from "@/lib/models";
 import type { SearchValues } from "@/types/weather";
 
 type SearchFormProps = {
@@ -36,7 +37,7 @@ export function SearchForm({
       </CardHeader>
       <CardContent>
         <form
-          className="grid gap-4 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
+          className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto] xl:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit(values);
@@ -71,10 +72,37 @@ export function SearchForm({
             />
           </div>
           <div className="grid gap-2">
+            <Label htmlFor="model">Forecast model</Label>
+            <Select
+              value={values.model}
+              onValueChange={(value) =>
+                value &&
+                setValues((current) => ({
+                  ...current,
+                  model: value as SearchValues["model"],
+                }))
+              }
+            >
+              <SelectTrigger id="model" className="w-full">
+                <SelectValue>
+                  {(value) => modelLabel(value as SearchValues["model"])}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                {FORECAST_MODELS.map((model) => (
+                  <SelectItem key={model.id} value={model.id}>
+                    {model.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="forecastLeadDays">Forecast made</Label>
             <Select
               value={String(values.forecastLeadDays)}
               onValueChange={(value) =>
+                value &&
                 setValues((current) => ({
                   ...current,
                   forecastLeadDays: value,

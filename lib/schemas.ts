@@ -17,6 +17,12 @@ export const searchSchema = z.object({
     .transform((value) => value.toUpperCase()),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD."),
   forecastLeadDays: z.coerce.number().int().min(0).max(7),
+  model: z.enum([
+    "ecmwf_ifs025",
+    "gfs_global",
+    "icon_global",
+    "ncep_nam_conus",
+  ]),
 });
 
 export const coordinateSchema = z.object({

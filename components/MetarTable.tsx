@@ -33,13 +33,14 @@ export function MetarTable({ rows, timeZone }: MetarTableProps) {
               <TableHead>Wind kt</TableHead>
               <TableHead>Gust kt</TableHead>
               <TableHead>Direction</TableHead>
+              <TableHead>Visibility sm</TableHead>
               <TableHead>Raw METAR</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-muted-foreground">
+                <TableCell colSpan={8} className="text-muted-foreground">
                   METAR observations will appear after a comparison runs.
                 </TableCell>
               </TableRow>
@@ -54,6 +55,7 @@ export function MetarTable({ rows, timeZone }: MetarTableProps) {
                   <TableCell>{row.windSpeedKt ?? "-"}</TableCell>
                   <TableCell>{row.windGustKt ?? "-"}</TableCell>
                   <TableCell>{row.windDirectionDeg ?? "-"}</TableCell>
+                  <TableCell>{row.visibilitySm ?? "-"}</TableCell>
                   <TableCell className="max-w-md truncate">
                     {row.rawText ?? "-"}
                   </TableCell>

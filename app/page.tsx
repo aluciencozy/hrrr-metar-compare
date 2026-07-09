@@ -7,6 +7,7 @@ import { ComparisonTable } from "@/components/ComparisonTable";
 import { ErrorSummaryCards } from "@/components/ErrorSummaryCards";
 import { ForecastTable } from "@/components/ForecastTable";
 import { MetarTable } from "@/components/MetarTable";
+import { ModelRankingPanel } from "@/components/ModelRankingPanel";
 import { SearchForm } from "@/components/SearchForm";
 import { WeatherChart } from "@/components/WeatherChart";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,7 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { compareForecastToMetars, summarizeErrors } from "@/lib/compare";
+import {
+  compareForecastToMetars,
+  rankModels,
+  summarizeErrors,
+} from "@/lib/compare";
 import {
   fetchAviationWeatherMetars,
   fetchAviationWeatherStation,
@@ -29,6 +34,7 @@ import { searchSchema } from "@/lib/schemas";
 import { DEFAULT_DISPLAY_TIME_ZONE } from "@/lib/time";
 import type {
   DisplayTimeZone,
+  ForecastModelId,
   ForecastRow,
   MetarRow,
   SearchValues,
@@ -47,16 +53,20 @@ const defaultSearchValues: SearchValues = {
   stationId: "KMCO",
   date: formatLocalDateInputValue(new Date()),
   forecastLeadDays: 1,
+  model: "gfs_global",
 };
 
 export default function Home() {
   const [forecastRows, setForecastRows] = useState<ForecastRow[]>([]);
   const [metarRows, setMetarRows] = useState<MetarRow[]>([]);
+  const [rankingForecasts, setRankingForecasts] = useState<ForecastRow[][]>([]);
+  const [rankingModels, setRankingModels] = useState<ForecastModelId[]>([]);
   const [stationInfo, setStationInfo] = useState<StationInfo>();
   const [displayTimeZone, setDisplayTimeZone] = useState<DisplayTimeZone>(
     DEFAULT_DISPLAY_TIME_ZONE
   );
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [rankingMessage, setRankingMessage] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
   const comparisonRows = useMemo(
     () => compareForecastToMetars(forecastRows, metarRows),
@@ -65,6 +75,10 @@ export default function Home() {
   const errorSummary = useMemo(
     () => summarizeErrors(comparisonRows),
     [comparisonRows]
+  );
+  const rankings = useMemo(
+    () => rankModels(rankingForecasts, metarRows),
+    [rankingForecasts, metarRows]
   );
 
   async function handleSearch(values: SearchValues) {
@@ -77,21 +91,70 @@ export default function Home() {
 
     setIsLoading(true);
     setErrorMessage(undefined);
+    setRankingMessage(undefined);
 
     try {
       const station = await fetchAviationWeatherStation(parsed.data);
-      const [forecasts, metars] = await Promise.all([
-        fetchOpenMeteoForecast({
-          date: parsed.data.date,
-          forecastLeadDays: parsed.data.forecastLeadDays,
-          latitude: station.latitude,
-          longitude: station.longitude,
-        }),
+      const modelsToFetch = Array.from(
+        new Set([
+          parsed.data.model,
+          ...(rankingModels.length >= 2 ? rankingModels : []),
+        ])
+      );
+      const [forecastResults, metars] = await Promise.all([
+        Promise.allSettled(
+          modelsToFetch.map((model) =>
+            fetchOpenMeteoForecast({
+              date: parsed.data.date,
+              forecastLeadDays: parsed.data.forecastLeadDays,
+              model,
+              latitude: station.latitude,
+              longitude: station.longitude,
+            })
+          )
+        ),
         fetchAviationWeatherMetars(parsed.data),
       ]);
+      const successfulForecasts = forecastResults.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : []
+      );
+      const primaryForecasts = successfulForecasts.find(
+        (rows) => rows[0]?.model === parsed.data.model
+      );
+
+      if (!primaryForecasts) {
+        const primaryIndex = modelsToFetch.indexOf(parsed.data.model);
+        const failure = forecastResults[primaryIndex];
+        throw new Error(
+          failure?.status === "rejected" && failure.reason instanceof Error
+            ? failure.reason.message
+            : "The selected forecast model returned no data."
+        );
+      }
+
+      const rankingRows =
+        rankingModels.length >= 2
+          ? successfulForecasts.filter((rows) =>
+              rankingModels.includes(rows[0]?.model)
+            )
+          : [];
+      const failedRankingCount =
+        rankingModels.length >= 2
+          ? rankingModels.length - rankingRows.length
+          : 0;
+
       setStationInfo(station);
-      setForecastRows(forecasts);
+      setForecastRows(primaryForecasts);
+      setRankingForecasts(rankingRows);
       setMetarRows(metars);
+
+      if (failedRankingCount > 0) {
+        setRankingMessage(
+          `${failedRankingCount} selected model${failedRankingCount === 1 ? "" : "s"} had no data for this location, date, or lead time.${
+            rankingRows.length >= 2 ? " Available models were ranked." : ""
+          }`
+        );
+      }
     } catch (error) {
       const message =
         error instanceof Error
@@ -100,6 +163,7 @@ export default function Home() {
       setErrorMessage(message);
       setStationInfo(undefined);
       setForecastRows([]);
+      setRankingForecasts([]);
       setMetarRows([]);
 
       if (process.env.NODE_ENV === "development") {
@@ -121,11 +185,11 @@ export default function Home() {
             </div>
             <div className="grid gap-2">
               <h1 className="text-3xl font-semibold tracking-tight">
-                HRRR vs METAR Weather Comparison
+                Forecast Model vs METAR Comparison
               </h1>
               <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                Enter an airport station to compare fixed-lead Open-Meteo
-                forecast values against AviationWeather.gov METAR observations.
+                Compare ECMWF, GFS, ICON, or NAM fixed-lead forecasts against
+                AviationWeather.gov METAR observations.
               </p>
             </div>
           </div>
@@ -180,7 +244,7 @@ export default function Home() {
           <AlertDescription>
             {errorMessage ??
               (isLoading
-                ? "Looking up station coordinates, then requesting Open-Meteo forecast rows and AviationWeather METAR observations."
+                ? "Looking up station coordinates, then requesting the selected Open-Meteo models and AviationWeather METAR observations."
                 : forecastRows.length > 0 || metarRows.length > 0
                   ? `${forecastRows.length} forecast rows and ${metarRows.length} METAR observations loaded for ${
                       stationInfo?.stationId ?? "the selected station"
@@ -190,6 +254,23 @@ export default function Home() {
                   : "Submit the KMCO example values to load fixed-lead forecast and METAR rows.")}
           </AlertDescription>
         </Alert>
+
+        {rankingMessage && (
+          <Alert>
+            <AlertCircle />
+            <AlertTitle>Some ranking data is unavailable</AlertTitle>
+            <AlertDescription>{rankingMessage}</AlertDescription>
+          </Alert>
+        )}
+
+        <ModelRankingPanel
+          selectedModels={rankingModels}
+          rankings={rankings}
+          onSelectionChange={(models) => {
+            setRankingModels(models);
+            setRankingForecasts([]);
+          }}
+        />
 
         <ErrorSummaryCards
           summary={errorSummary}

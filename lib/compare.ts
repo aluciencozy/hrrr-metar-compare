@@ -4,6 +4,7 @@ import type {
   ErrorSummary,
   ForecastRow,
   MetarRow,
+  ModelRanking,
 } from "@/types/weather";
 import { minutesBetweenUtc } from "@/lib/time";
 import { roundTo } from "@/lib/units";
@@ -113,4 +114,48 @@ export function summarizeErrors(comparisons: ComparisonRow[]): ErrorSummary {
 
     return summary;
   }, {});
+}
+
+const RANKING_SCALES: Partial<Record<keyof ComparisonErrors, number>> = {
+  temperatureC: 5,
+  dewPointC: 5,
+  windSpeedKt: 10,
+  windGustKt: 10,
+  windDirectionDeg: 180,
+  pressureHpa: 10,
+};
+
+export function rankModels(
+  forecastsByModel: ForecastRow[][],
+  observations: MetarRow[]
+): ModelRanking[] {
+  return forecastsByModel
+    .flatMap<ModelRanking>((forecasts) => {
+      const first = forecasts[0];
+      if (!first) return [];
+
+      const comparisons = compareForecastToMetars(forecasts, observations);
+      const summary = summarizeErrors(comparisons);
+      const normalizedErrors = Object.entries(RANKING_SCALES).flatMap(
+        ([key, scale]) => {
+          const metric = summary[key as keyof ComparisonErrors];
+          return metric && scale ? [metric.meanAbsoluteError / scale] : [];
+        }
+      );
+
+      if (comparisons.length === 0 || normalizedErrors.length === 0) return [];
+
+      return [{
+        model: first.model,
+        score: roundTo(
+          normalizedErrors.reduce((total, value) => total + value, 0) /
+            normalizedErrors.length,
+          3
+        ),
+        matchedObservations: comparisons.length,
+        metricsCompared: normalizedErrors.length,
+        summary,
+      }];
+    })
+    .sort((left, right) => left.score - right.score);
 }
