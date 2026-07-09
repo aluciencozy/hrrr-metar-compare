@@ -1,12 +1,15 @@
-# HRRR vs METAR Weather Comparison App
+# Forecast Model vs METAR Weather Comparison App
 
 ## Purpose
 
 This application compares weather model forecast data against real-world aviation weather observations.
 
-The forecast source is Open-Meteo's HRRR/GFS forecast API. The observation source is AviationWeather.gov's METAR Data API.
+The forecast source is Open-Meteo's Previous Runs API. The observation source
+is AviationWeather.gov's METAR Data API.
 
-The app is designed for a weather student who wants a simple way to inspect how close HRRR forecast values are to actual METAR observations for a selected airport station and day.
+The app is designed for a weather student who wants a simple way to inspect
+how close any available forecast model is to actual METAR observations for a
+selected airport station and day.
 
 ## Target User
 
@@ -18,7 +21,7 @@ The user enters an ICAO station code and coordinates.
 
 The app fetches:
 
-1. HRRR forecast data from Open-Meteo using latitude and longitude.
+1. User-selected forecast model data from Open-Meteo using latitude and longitude.
 2. METAR observations from AviationWeather.gov using the ICAO station code.
 
 The app then displays both datasets and compares overlapping values such as temperature, dew point, wind speed, wind gust, wind direction, and pressure.

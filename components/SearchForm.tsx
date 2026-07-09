@@ -91,7 +91,7 @@ export function SearchForm({
               <SelectContent align="start">
                 {FORECAST_MODELS.map((model) => (
                   <SelectItem key={model.id} value={model.id}>
-                    {model.label}
+                    {model.provider} · {model.label}
                   </SelectItem>
                 ))}
               </SelectContent>

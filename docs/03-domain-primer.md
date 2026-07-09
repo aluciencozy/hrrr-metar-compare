@@ -8,7 +8,9 @@ HRRR stands for High-Resolution Rapid Refresh.
 
 It is a weather forecast model used for short-term forecasting.
 
-For this app, HRRR represents the forecast side of the comparison.
+HRRR is one of many selectable forecast models in this app. The selected
+model represents the forecast side of the primary comparison, while the
+optional ranking can compare multiple models against the same observations.
 
 ## METAR
 

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { isForecastModelId } from "@/lib/models";
+import type { ForecastModelId } from "@/types/weather";
 
 const requiredNumber = (min: number, max: number) =>
   z.preprocess(
@@ -17,12 +19,10 @@ export const searchSchema = z.object({
     .transform((value) => value.toUpperCase()),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD."),
   forecastLeadDays: z.coerce.number().int().min(0).max(7),
-  model: z.enum([
-    "ecmwf_ifs025",
-    "gfs_global",
-    "icon_global",
-    "ncep_nam_conus",
-  ]),
+  model: z.custom<ForecastModelId>(
+    (value) => typeof value === "string" && isForecastModelId(value),
+    "Select a supported forecast model."
+  ),
 });
 
 export const coordinateSchema = z.object({

@@ -59,8 +59,22 @@ export async function fetchOpenMeteoForecast(
     parsed.model
   );
 
-  if (rows.length === 0) {
-    throw new Error("Open-Meteo returned no hourly forecast rows.");
+  const hasWeatherValues = rows.some((row) =>
+    [
+      row.temperatureC,
+      row.dewPointC,
+      row.windSpeedKt,
+      row.windGustKt,
+      row.windDirectionDeg,
+      row.pressureHpa,
+      row.precipitationMm,
+    ].some((value) => value !== undefined)
+  );
+
+  if (rows.length === 0 || !hasWeatherValues) {
+    throw new Error(
+      "This model has no forecast data for the selected location, date, or lead time."
+    );
   }
 
   return rows;

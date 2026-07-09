@@ -53,7 +53,7 @@ const defaultSearchValues: SearchValues = {
   stationId: "KMCO",
   date: formatLocalDateInputValue(new Date()),
   forecastLeadDays: 1,
-  model: "gfs_global",
+  model: "ncep_gfs_global",
 };
 
 export default function Home() {
@@ -188,8 +188,8 @@ export default function Home() {
                 Forecast Model vs METAR Comparison
               </h1>
               <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                Compare ECMWF, GFS, ICON, or NAM fixed-lead forecasts against
-                AviationWeather.gov METAR observations.
+                Render any Open-Meteo model and compare fixed-lead forecasts
+                against AviationWeather.gov METAR observations.
               </p>
             </div>
           </div>

@@ -55,7 +55,7 @@ function hourlyValue(
 export function normalizeOpenMeteoForecast(
   payload: unknown,
   forecastLeadDays = 0,
-  model: ForecastModelId = "gfs_global"
+  model: ForecastModelId = "ncep_gfs_global"
 ): ForecastRow[] {
   const hourly = (payload as OpenMeteoResponse).hourly;
 

@@ -1,8 +1,6 @@
-export type ForecastModelId =
-  | "ecmwf_ifs025"
-  | "gfs_global"
-  | "icon_global"
-  | "ncep_nam_conus";
+import type { ForecastModelId } from "@/lib/models";
+
+export type { ForecastModelId } from "@/lib/models";
 
 export type ForecastRow = {
   source: "open-meteo";

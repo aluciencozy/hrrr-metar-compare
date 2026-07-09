@@ -1,7 +1,12 @@
+"use client";
+
 import { Trophy } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { FORECAST_MODELS, modelLabel } from "@/lib/models";
 import type { ForecastModelId, ModelRanking } from "@/types/weather";
 
@@ -16,6 +21,22 @@ export function ModelRankingPanel({
   rankings,
   onSelectionChange,
 }: ModelRankingPanelProps) {
+  const [filter, setFilter] = useState("");
+  const visibleGroups = useMemo(() => {
+    const query = filter.trim().toLowerCase();
+    const visibleModels = query
+      ? FORECAST_MODELS.filter((model) =>
+          `${model.provider} ${model.label} ${model.scope}`
+            .toLowerCase()
+            .includes(query)
+        )
+      : FORECAST_MODELS;
+
+    return Object.entries(
+      Object.groupBy(visibleModels, (model) => model.provider)
+    );
+  }, [filter]);
+
   const toggle = (model: ForecastModelId) => {
     onSelectionChange(
       selectedModels.includes(model)
@@ -32,32 +53,79 @@ export function ModelRankingPanel({
           Compare and rank models
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Optional. Choose at least two models, then run Compare. Lower scores
-          indicate less error against METAR observations.
+          Optional. Choose at least two of the Open-Meteo Previous Runs
+          models, then run Compare. Lower scores indicate less error against
+          METAR observations.
         </p>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FORECAST_MODELS.map((model) => (
-            <label
-              key={model.id}
-              className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted/50"
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Filter by model, provider, or region"
+            aria-label="Filter ranking models"
+            className="sm:max-w-sm"
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                onSelectionChange(FORECAST_MODELS.map((model) => model.id))
+              }
             >
-              <input
-                type="checkbox"
-                className="mt-1 size-4"
-                checked={selectedModels.includes(model.id)}
-                onChange={() => toggle(model.id)}
-              />
-              <span className="grid gap-1">
-                <span className="text-sm font-medium">{model.label}</span>
-                <span className="text-xs text-muted-foreground">
-                  {model.description}
-                </span>
-              </span>
-            </label>
-          ))}
+              Select all
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={selectedModels.length === 0}
+              onClick={() => onSelectionChange([])}
+            >
+              Clear
+            </Button>
+          </div>
         </div>
+
+        <div className="max-h-[32rem] space-y-5 overflow-y-auto rounded-lg border p-4">
+          {visibleGroups.map(([provider, models]) => (
+            <fieldset key={provider} className="grid gap-2">
+              <legend className="mb-2 text-sm font-semibold">{provider}</legend>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {models?.map((model) => (
+                  <label
+                    key={model.id}
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted/50"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-4"
+                      checked={selectedModels.includes(model.id)}
+                      onChange={() => toggle(model.id)}
+                    />
+                    <span className="grid gap-1">
+                      <span className="text-sm font-medium">{model.label}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {model.scope}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          {visibleGroups.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No models match that filter.
+            </p>
+          )}
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          {selectedModels.length} of {FORECAST_MODELS.length} models selected
+        </p>
 
         {selectedModels.length === 1 && (
           <p className="text-sm text-muted-foreground">
