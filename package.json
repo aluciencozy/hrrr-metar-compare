@@ -1,5 +1,5 @@
 {
-  "name": "hrrr-metar-compare",
+  "name": "forecast-metar-compare",
   "version": "0.1.0",
   "private": true,
   "scripts": {

@@ -8,6 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { displayTimeZoneLabel, formatTimeForDisplay } from "@/lib/time";
+import { modelLabel } from "@/lib/models";
 import type { ComparisonRow, DisplayTimeZone } from "@/types/weather";
 
 type ComparisonTableProps = {
@@ -29,6 +30,7 @@ export function ComparisonTable({ rows, timeZone }: ComparisonTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Model</TableHead>
               <TableHead>Observed {timeZoneLabel}</TableHead>
               <TableHead>Forecast {timeZoneLabel}</TableHead>
               <TableHead>Forecast made</TableHead>
@@ -39,19 +41,22 @@ export function ComparisonTable({ rows, timeZone }: ComparisonTableProps) {
               <TableHead>Wind actual</TableHead>
               <TableHead>Wind error</TableHead>
               <TableHead>Dir error</TableHead>
+              <TableHead>Precip forecast</TableHead>
+              <TableHead>Visibility actual</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-muted-foreground">
+                <TableCell colSpan={13} className="text-muted-foreground">
                   Matched comparison rows will appear here when data overlaps
                   within 30 minutes.
                 </TableCell>
               </TableRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={`${row.stationId}-${row.observationTimeUtc}`}>
+                <TableRow key={`${row.forecast.model}-${row.stationId}-${row.observationTimeUtc}`}>
+                  <TableCell>{modelLabel(row.forecast.model)}</TableCell>
                   <TableCell>
                     {formatTimeForDisplay(row.observationTimeUtc, timeZone)}
                   </TableCell>
@@ -66,6 +71,16 @@ export function ComparisonTable({ rows, timeZone }: ComparisonTableProps) {
                   <TableCell>{row.observation.windSpeedKt ?? "-"}</TableCell>
                   <TableCell>{row.errors.windSpeedKt ?? "-"}</TableCell>
                   <TableCell>{row.errors.windDirectionDeg ?? "-"}</TableCell>
+                  <TableCell>
+                    {row.forecast.precipitationMm === undefined
+                      ? "-"
+                      : `${row.forecast.precipitationMm} mm`}
+                  </TableCell>
+                  <TableCell>
+                    {row.observation.visibilitySm === undefined
+                      ? "-"
+                      : `${row.observation.visibilitySm} sm`}
+                  </TableCell>
                 </TableRow>
               ))
             )}

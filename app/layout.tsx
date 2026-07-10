@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "HRRR vs METAR Weather Comparison",
+  title: "Forecast Model vs METAR Comparison",
   description:
     "Compare model forecast weather data against aviation METAR observations.",
 };

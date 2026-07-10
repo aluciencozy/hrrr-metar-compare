@@ -1,6 +1,10 @@
+import type { ForecastModelId } from "@/lib/models";
+
+export type { ForecastModelId } from "@/lib/models";
+
 export type ForecastRow = {
   source: "open-meteo";
-  model: "hrrr" | "gfs-hrrr" | string;
+  model: ForecastModelId;
   timeUtc: string;
   forecastLeadDays: number;
   temperatureC?: number;
@@ -9,6 +13,7 @@ export type ForecastRow = {
   windGustKt?: number;
   windDirectionDeg?: number;
   pressureHpa?: number;
+  precipitationMm?: number;
   visibilityM?: number;
   raw: unknown;
 };
@@ -36,6 +41,7 @@ export type ComparisonErrors = {
   windGustKt?: number;
   windDirectionDeg?: number;
   pressureHpa?: number;
+  visibilitySm?: number;
 };
 
 export type ComparisonRow = {
@@ -55,6 +61,14 @@ export type ErrorMetric = {
 };
 
 export type ErrorSummary = Partial<Record<keyof ComparisonErrors, ErrorMetric>>;
+
+export type ModelRanking = {
+  model: ForecastModelId;
+  score: number;
+  matchedObservations: number;
+  metricsCompared: number;
+  summary: ErrorSummary;
+};
 
 export type DisplayTimeZone = "America/New_York" | "UTC";
 

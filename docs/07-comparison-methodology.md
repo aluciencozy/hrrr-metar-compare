@@ -61,3 +61,20 @@ max absolute error
 
 Do not create a single overall grade in the MVP unless requested later.
 ```
+
+## Multi-model ranking
+
+Every selected model is matched independently to the same METAR observations
+using the rule above. When at least two models return comparable data, the page
+automatically ranks them.
+
+The score is the average normalized mean absolute error across available
+temperature (5 C), dew point (5 C), wind speed (10 kt), wind gust (10 kt),
+wind direction (180 degrees), and pressure (10 hPa) metrics. Lower is better.
+The interface reports observation and metric counts so users can judge the
+strength of a ranking.
+
+Precipitation is displayed but not scored because the METAR JSON response does
+not provide a directly comparable hourly precipitation amount. Visibility is
+displayed from METAR observations but not scored because the Open-Meteo
+Previous Runs endpoint does not provide historical forecast visibility.

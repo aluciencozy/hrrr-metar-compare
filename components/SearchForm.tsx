@@ -32,7 +32,7 @@ export function SearchForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Compare forecast against METAR observations</CardTitle>
+        <CardTitle>Compare selected models against METAR observations</CardTitle>
       </CardHeader>
       <CardContent>
         <form
@@ -75,6 +75,7 @@ export function SearchForm({
             <Select
               value={String(values.forecastLeadDays)}
               onValueChange={(value) =>
+                value &&
                 setValues((current) => ({
                   ...current,
                   forecastLeadDays: value,

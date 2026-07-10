@@ -1,6 +1,6 @@
 # Objective
 
-Build the MVP described in the docs folder for the HRRR vs METAR Weather Comparison App.
+Build the MVP described in the docs folder for the Forecast Model vs METAR Comparison App.
 
 This is a frontend-first Next.js MVP. Do not overbuild it.
 

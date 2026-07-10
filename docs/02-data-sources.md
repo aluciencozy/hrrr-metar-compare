@@ -1,14 +1,16 @@
 # Data Sources
 
-## Forecast Source: Open-Meteo HRRR/GFS API
+## Forecast Source: Open-Meteo Previous Runs API
 
 Open-Meteo provides a free weather API that does not require an API key for normal usage.
 
 For this app, Open-Meteo is used as the forecast source.
 
-Relevant API family:
-
-- GFS & HRRR Forecast API
+The model catalog mirrors every weather model listed by the Open-Meteo
+Previous Runs API. One multi-model selection powers forecast rows, matched
+comparisons, charts, error summaries, and rankings. It includes
+automatic/seamless choices, global models, ensemble means, and regional models
+such as HRRR, NAM, AROME, and ICON-D2.
 
 Important notes:
 
@@ -29,7 +31,9 @@ Potential hourly variables:
 - visibility
 - cloud_cover
 
-The exact final variable list should be confirmed during implementation using the current Open-Meteo docs.
+The Previous Runs endpoint returns precipitation for the selected fixed lead
+times. Although visibility exists in other Open-Meteo products, it is not
+populated by Previous Runs for these models and is not requested.
 
 ## Observation Source: AviationWeather.gov METAR API
 
