@@ -8,6 +8,7 @@ import type {
 } from "@/types/weather";
 import { minutesBetweenUtc } from "@/lib/time";
 import { roundTo } from "@/lib/units";
+import { WEATHER_METRICS } from "@/lib/metrics";
 
 const MAX_MATCH_DELTA_MINUTES = 30;
 
@@ -116,15 +117,6 @@ export function summarizeErrors(comparisons: ComparisonRow[]): ErrorSummary {
   }, {});
 }
 
-const RANKING_SCALES: Partial<Record<keyof ComparisonErrors, number>> = {
-  temperatureC: 5,
-  dewPointC: 5,
-  windSpeedKt: 10,
-  windGustKt: 10,
-  windDirectionDeg: 180,
-  pressureHpa: 10,
-};
-
 export function rankModels(
   forecastsByModel: ForecastRow[][],
   observations: MetarRow[]
@@ -136,10 +128,10 @@ export function rankModels(
 
       const comparisons = compareForecastToMetars(forecasts, observations);
       const summary = summarizeErrors(comparisons);
-      const normalizedErrors = Object.entries(RANKING_SCALES).flatMap(
-        ([key, scale]) => {
-          const metric = summary[key as keyof ComparisonErrors];
-          return metric && scale ? [metric.meanAbsoluteError / scale] : [];
+      const normalizedErrors = WEATHER_METRICS.flatMap(
+        ({ id, normalizationScale }) => {
+          const metric = summary[id];
+          return metric ? [metric.meanAbsoluteError / normalizationScale] : [];
         }
       );
 

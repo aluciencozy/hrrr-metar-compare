@@ -70,7 +70,17 @@ export type ModelRanking = {
   summary: ErrorSummary;
 };
 
-export type DisplayTimeZone = "America/New_York" | "UTC";
+export type DisplayTimeZone = "local" | "UTC";
+
+export type WeatherMetric =
+  | "temperatureC"
+  | "dewPointC"
+  | "windSpeedKt"
+  | "windGustKt"
+  | "windDirectionDeg"
+  | "pressureHpa";
+
+export type ResultsTab = "overview" | "trends" | "hourly" | "raw";
 
 export type StationInfo = {
   stationId: string;

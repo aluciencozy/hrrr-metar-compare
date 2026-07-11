@@ -63,3 +63,23 @@ export function modelLabel(model: ForecastModelId) {
   const match = FORECAST_MODELS.find((candidate) => candidate.id === model);
   return match ? `${match.provider} ${match.label}` : model;
 }
+
+export const US_RECOMMENDED_MODELS: ForecastModelId[] = [
+  "ncep_hrrr_conus",
+  "ncep_gfs_global",
+  "ncep_nam_conus",
+  "ecmwf_ifs",
+];
+
+export const GLOBAL_RECOMMENDED_MODELS: ForecastModelId[] = [
+  "ecmwf_ifs",
+  "ncep_gfs_global",
+  "dwd_icon_global",
+  "cmc_gem_gdps",
+];
+
+export function recommendedModels(stationId: string): ForecastModelId[] {
+  return /^K[A-Z]{3}$/.test(stationId.trim().toUpperCase())
+    ? US_RECOMMENDED_MODELS
+    : GLOBAL_RECOMMENDED_MODELS;
+}

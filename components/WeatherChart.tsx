@@ -18,11 +18,14 @@ import type {
   ComparisonRow,
   DisplayTimeZone,
   ForecastModelId,
+  WeatherMetric,
 } from "@/types/weather";
+import { forecastMetric, metricDefinition, observedMetric } from "@/lib/metrics";
 
 type WeatherChartProps = {
   rows: ComparisonRow[];
   timeZone: DisplayTimeZone;
+  metric: WeatherMetric;
 };
 
 function modelColor(model: string) {
@@ -33,7 +36,8 @@ function modelColor(model: string) {
   return `hsl(${hue} 70% 58%)`;
 }
 
-export function WeatherChart({ rows, timeZone }: WeatherChartProps) {
+export function WeatherChart({ rows, timeZone, metric }: WeatherChartProps) {
+  const definition = metricDefinition(metric);
   const models = Array.from(
     new Set(rows.map((row) => row.forecast.model))
   );
@@ -45,9 +49,9 @@ export function WeatherChart({ rows, timeZone }: WeatherChartProps) {
   rows.forEach((row) => {
     const current = byTime.get(row.observationTimeUtc) ?? {
       timeUtc: row.observationTimeUtc,
-      observed: row.observation.temperatureC,
+      observed: observedMetric(row, metric),
     };
-    current[row.forecast.model] = row.forecast.temperatureC;
+    current[row.forecast.model] = forecastMetric(row, metric);
     byTime.set(row.observationTimeUtc, current);
   });
 
@@ -63,7 +67,7 @@ export function WeatherChart({ rows, timeZone }: WeatherChartProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Temperature by model</CardTitle>
+        <CardTitle>{definition.label} by model</CardTitle>
       </CardHeader>
       <CardContent className="h-96">
         {data.length === 0 ? (
@@ -81,6 +85,7 @@ export function WeatherChart({ rows, timeZone }: WeatherChartProps) {
                 tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <YAxis
+                label={{ value: definition.unit, angle: -90, position: "insideLeft" }}
                 stroke="var(--muted-foreground)"
                 tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
