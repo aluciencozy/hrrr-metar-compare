@@ -69,6 +69,21 @@ export function buildStationApiUrl(values: Pick<SearchValues, "stationId">) {
   return `/api/station?${params.toString()}`;
 }
 
+async function apiErrorMessage(response: Response, fallback: string) {
+  const payload: unknown = await response.json().catch(() => undefined);
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    typeof payload.error === "string"
+  ) {
+    return payload.error;
+  }
+
+  return fallback;
+}
+
 export function normalizeAviationWeatherStation(payload: unknown): StationInfo {
   const rows = Array.isArray(payload) ? (payload as AviationWeatherStation[]) : [];
   const row = rows[0];
@@ -102,7 +117,12 @@ export async function fetchAviationWeatherMetars(
   const response = await fetch(buildMetarsApiUrl(parsed));
 
   if (!response.ok) {
-    throw new Error(`AviationWeather request failed with ${response.status}.`);
+    throw new Error(
+      await apiErrorMessage(
+        response,
+        `AviationWeather request failed with ${response.status}.`
+      )
+    );
   }
 
   const payload: unknown = await response.json();
@@ -116,7 +136,12 @@ export async function fetchAviationWeatherStation(
   const response = await fetch(buildStationApiUrl(parsed));
 
   if (!response.ok) {
-    throw new Error(`Station lookup failed with ${response.status}.`);
+    throw new Error(
+      await apiErrorMessage(
+        response,
+        `Station lookup failed with ${response.status}.`
+      )
+    );
   }
 
   const payload: unknown = await response.json();

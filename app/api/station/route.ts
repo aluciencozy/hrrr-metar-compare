@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { buildAviationWeatherStationUrl } from "@/lib/aviationWeather";
+import {
+  enforceApiRateLimit,
+  upstreamRateLimitResponse,
+} from "@/lib/apiProtection";
 import { searchSchema } from "@/lib/schemas";
+
+const STATION_CACHE_SECONDS = 86_400;
 
 export async function GET(request: NextRequest) {
   const parsed = searchSchema.pick({ stationId: true }).safeParse({
@@ -15,14 +21,27 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const rateLimitResponse = enforceApiRateLimit(request, "station");
+  if (rateLimitResponse) return rateLimitResponse;
+
   const response = await fetch(buildAviationWeatherStationUrl(parsed.data), {
     headers: {
       "User-Agent": "forecast-metar-compare/0.1",
     },
+    next: { revalidate: STATION_CACHE_SECONDS },
   });
 
+  if (response.status === 429) {
+    return upstreamRateLimitResponse(response);
+  }
+
   if (response.status === 204) {
-    return NextResponse.json([]);
+    return NextResponse.json([], {
+      headers: {
+        "Cache-Control":
+          "public, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    });
   }
 
   if (!response.ok) {
@@ -33,5 +52,10 @@ export async function GET(request: NextRequest) {
   }
 
   const payload: unknown = await response.json();
-  return NextResponse.json(payload);
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control":
+        "public, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
 }
