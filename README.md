@@ -4,6 +4,12 @@ An interactive weather-analysis workspace for comparing historical model forecas
 
 Choose an ICAO station, verification date, forecast lead time, and up to six Open-Meteo models. The app retrieves the corresponding forecasts and AviationWeather.gov observations, matches them by valid time, and ranks the models by error.
 
+## Use the app
+
+Open **[Forecast Model vs METAR](https://forecast-metar-compare.vercel.app)** in your browser. No installation, account, API key, or configuration is required.
+
+Enter an ICAO airport code, choose the date and forecast lead time, select up to six models, and run the comparison.
+
 ## Features
 
 - Compare up to six global or regional forecast models at once.
@@ -33,9 +39,9 @@ This is a practical side-by-side comparison, not formal forecast-skill verificat
 
 No API keys, paid accounts, database, or environment secrets are required. Local Next.js route handlers proxy AviationWeather.gov requests because that service does not allow direct browser cross-origin requests.
 
-## Run locally
+## Local development
 
-Requirements: a current Node.js release compatible with Next.js 16 and npm.
+Running the app locally is only necessary when contributing or modifying the project. It requires a current Node.js release compatible with Next.js 16 and npm.
 
 ```bash
 npm install
