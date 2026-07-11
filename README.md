@@ -1,90 +1,65 @@
-# Forecast Model vs METAR Comparison App
+# Forecast Model vs METAR
 
-A frontend-first Next.js app for comparing any Open-Meteo Previous Runs
-forecast model against AviationWeather.gov METAR observations for a selected
-airport station and date.
+An interactive weather-analysis workspace for comparing historical model forecasts with observed airport METAR conditions.
 
-## What it does
+Choose an ICAO station, verification date, forecast lead time, and up to six Open-Meteo models. The app retrieves the corresponding forecasts and AviationWeather.gov observations, matches them by valid time, and ranks the models by error.
 
-- Accepts an ICAO station code, date, multiple forecast models, and lead-time selection.
-- Lets the user render the page with any combination of weather models exposed by Open-Meteo
-  Previous Runs, including HRRR, GFS, ECMWF, ICON, NAM, and regional models.
-- Automatically ranks multiple selected models against the same METAR
-  observations.
-- Looks up station metadata and coordinates from AviationWeather.gov.
-- Fetches hourly previous-run forecast data from Open-Meteo using the station coordinates.
-- Fetches METAR observations from AviationWeather.gov using lightweight Next.js proxies.
-- Normalizes both datasets into shared weather rows.
-- Matches each METAR observation to the nearest forecast hour when it is within 30 minutes.
-- Displays forecast precipitation and observed METAR visibility alongside the
-  existing weather variables.
-- Displays summary metrics, comparison rows, forecast rows, METAR rows, and a temperature chart.
-- Lets users switch displayed table and chart times between Eastern time and UTC.
+## Features
 
-## Example search
+- Compare up to six global or regional forecast models at once.
+- Start with recommended U.S. or global model sets, then search the full model catalog.
+- Rank models by overall normalized error or an individual weather variable.
+- Explore temperature, dew point, wind, gusts, direction, and pressure through trend charts and an hourly comparison matrix.
+- Inspect normalized forecast rows and raw METAR observations when deeper detail is needed.
+- Share a comparison through its URL, including station, date, lead time, selected models, and active result view.
+- Switch between UTC and browser-local timestamps.
+- Use system-aware light and dark themes.
+- Keep the last successful result visible while a new comparison loads or fails.
 
-The app defaults to Orlando International Airport:
+The interface is designed for desktop and tablet analysis and remains functional on mobile through responsive controls and horizontally scrollable data views.
 
-```txt
-Station: KMCO
-Date: today's local date
-Forecast made: 24 hours prior
-```
+## How comparison works
 
-Use the searchable provider groups to choose every model that should appear on
-the page. Select one for a standalone comparison or two or more to compare and
-rank them together. Use the forecast selector to compare the latest Open-Meteo
-run or forecasts made 24 to 168 hours before the selected date.
+The app looks up station coordinates through AviationWeather.gov, requests hourly previous-run forecasts from Open-Meteo, and fetches METAR observations for the selected day. Each observation is paired with the nearest forecast hour when they are within 30 minutes.
+
+For each available variable, the app calculates mean absolute error. The overall ranking normalizes those errors before averaging them so variables with different units can contribute to one score. Lower scores are better.
+
+This is a practical side-by-side comparison, not formal forecast-skill verification.
+
+## Data sources
+
+- [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) for model forecasts
+- [AviationWeather.gov Data API](https://aviationweather.gov/data/api/) for station metadata and METAR observations
+
+No API keys, paid accounts, database, or environment secrets are required. Local Next.js route handlers proxy AviationWeather.gov requests because that service does not allow direct browser cross-origin requests.
 
 ## Run locally
 
-Install dependencies:
+Requirements: a current Node.js release compatible with Next.js 16 and npm.
 
 ```bash
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Open the local URL printed by Next.js, usually:
+Open the local URL shown by Next.js, usually `http://localhost:3000`.
 
-```txt
-http://localhost:3000
-```
-
-Build for production:
-
-```bash
-npm run build
-```
-
-Run linting:
+Available checks:
 
 ```bash
 npm run lint
+npx tsc --noEmit
+npm run build
 ```
-
-## API keys
-
-No API keys, paid accounts, or secret environment variables are required for the MVP.
 
 ## Known limitations
 
-- Open-Meteo forecast values are model estimates for station coordinates returned by AviationWeather.gov, while METAR values are station observations.
-- The app compares valid forecast times to observation times for the selected previous-run lead time; it does not verify model initialization metadata beyond the Open-Meteo previous-run variable selected.
-- Open-Meteo Previous Runs supplies precipitation but not forecast visibility.
-  Visibility is therefore displayed from METAR observations only.
-- Regional models such as HRRR, NAM, ICON-D2, and AROME may return no data
-  outside their domains or beyond their forecast horizons. Unavailable models
-  are skipped throughout the comparison and reported to the user.
-- METAR reports can omit values such as gusts, pressure, or numeric wind direction, so some comparison fields may be blank.
-- AviationWeather.gov does not allow browser cross-origin requests, so METAR and station metadata are fetched through local `/api/metars` and `/api/station` route handlers.
-- The app does not store comparisons, authenticate users, or run background jobs.
+- Model values represent the station coordinates, while METAR values are point observations at the airport.
+- Regional models may return no data outside their coverage area or forecast horizon. The app skips unavailable models and identifies them in the result notice.
+- METAR reports can omit gusts, pressure, or numeric wind direction, so some metrics may be unavailable.
+- Open-Meteo supplies forecast precipitation but not forecast visibility; visibility is available only from METAR observations.
+- Comparisons are not stored, and the app has no user accounts or scheduled jobs.
 
-## Project docs
+## Technology
 
-Detailed MVP notes are in the `docs/` folder.
+Next.js 16, React 19, TypeScript, Tailwind CSS, Base UI/shadcn components, Recharts, and Zod.
